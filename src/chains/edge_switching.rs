@@ -112,6 +112,10 @@ impl Randomizer for EdgeSwitching {
             adj.sort_unstable();
         }
     }
+    
+    fn adjacency_list(&self) -> &Vec<Vec<Node>> {
+        &self.adjacency_list
+    }
 
     fn edges(&self) -> impl Iterator<Item=Edge> {
         self.edges.iter().copied()

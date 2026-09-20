@@ -14,6 +14,7 @@ pub trait Randomizer {
     fn edges(&self) -> impl Iterator<Item = Edge>;
 
     fn update_adjacency_list(&mut self);
+    fn adjacency_list(&self) -> &Vec<Vec<Node>>;
 }
 
 pub trait RandomizerBuilder {
