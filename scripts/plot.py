@@ -2,7 +2,7 @@ import polars as pl
 import matplotlib.pyplot as plt
 import seaborn as sns
 
-file_path = "merged_output.parquet"
+file_path = "merged_output2.parquet"
 print(f"Loading data from {file_path}...")
 df = pl.read_parquet(file_path)
 
@@ -21,8 +21,8 @@ sns.histplot(
     data=plot_df,
     discrete=True,
     stat="proportion",
-    common_norm=False, 
-    multiple="dodge", 
+    common_norm=False,
+    multiple="dodge",
     shrink=0.8,
     palette=["blue", "orange", "green"],
     alpha=0.8
