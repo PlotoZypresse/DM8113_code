@@ -1,11 +1,11 @@
-use std::collections::HashSet;
-use rand::Rng;
-pub use crate::graph::*;
-use sampler::Sampler;
-pub use crate::chains::*;
-use randomizer::RandomizerBuilder;
 use crate::chains::randomizer::Randomizer;
+pub use crate::chains::*;
+pub use crate::graph::*;
+use rand::Rng;
+use randomizer::RandomizerBuilder;
 use rustc_hash::FxHashSet;
+use sampler::Sampler;
+use std::collections::HashSet;
 
 pub struct EdgeSwitching {
     num_nodes: Node,
@@ -30,7 +30,6 @@ impl EdgeSwitching {
             assert!(!edge.is_loop());
             assert!(edge_set.insert(edge));
         }
-
 
         Self {
             num_nodes,
@@ -67,11 +66,7 @@ impl Randomizer for EdgeSwitching {
         let free_random_bit = i1 > i0;
 
         let Edge(u, v) = e0;
-        let Edge(x, y) = if free_random_bit {
-            e1
-        } else {
-            e1.flipped()
-        };
+        let Edge(x, y) = if free_random_bit { e1 } else { e1.flipped() };
 
         let e2 = Edge(u, x).normalized();
         let e3 = Edge(v, y).normalized();
@@ -98,6 +93,10 @@ impl Randomizer for EdgeSwitching {
         1
     }
 
+    fn edges(&self) -> impl Iterator<Item = Edge> {
+        self.edges.iter().copied()
+    }
+
     fn update_adjacency_list(&mut self) {
         for adj in self.adjacency_list.iter_mut() {
             adj.clear();
@@ -112,13 +111,9 @@ impl Randomizer for EdgeSwitching {
             adj.sort_unstable();
         }
     }
-    
+
     fn adjacency_list(&self) -> &Vec<Vec<Node>> {
         &self.adjacency_list
-    }
-
-    fn edges(&self) -> impl Iterator<Item=Edge> {
-        self.edges.iter().copied()
     }
 }
 
@@ -142,7 +137,11 @@ mod test {
         }
     }
 
-    fn run_switchings(randomizer: &mut EdgeSwitching, org_degrees: FxHashMap<u32, u32>, num_steps: u32,) -> (u32, FxHashSet<Vec<Edge>>) {
+    fn run_switchings(
+        randomizer: &mut EdgeSwitching,
+        org_degrees: FxHashMap<u32, u32>,
+        num_steps: u32,
+    ) -> (u32, FxHashSet<Vec<Edge>>) {
         let mut graphs = HashSet::default();
         let mut successful_steps = 0;
 
