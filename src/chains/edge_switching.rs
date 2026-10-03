@@ -7,6 +7,7 @@ use rustc_hash::FxHashSet;
 use sampler::Sampler;
 use std::collections::HashSet;
 
+#[derive(Clone)]
 pub struct EdgeSwitching {
     num_nodes: Node,
     edges: Vec<Edge>,

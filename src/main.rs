@@ -7,7 +7,11 @@ use crate::expirement::*;
 use chrono::Local;
 pub use graph::*;
 use rand::{RngExt, rng};
+use rayon::prelude::*;
+use std::fs;
+use std::ops::Bound::Included;
 use std::path::Path;
+use std::time::Instant;
 
 #[derive(Clone)]
 enum Chains {
@@ -27,7 +31,7 @@ impl Chains {
 }
 
 fn main() {
-    let file_path = Path::new("graphs/pwl_n00100_ple2.1_mindeg1.edgelist");
+    let file_path = Path::new("graphs/pwl_n10000_ple2.1_mindeg1.edgelist");
     let mut rng = rand::rng();
 
     let date_now = Local::now();
@@ -45,10 +49,29 @@ fn main() {
     let chain_name = Chains::EdgeSwitching;
     let seed: u64 = rng.random();
     let nr_steps = 10000;
-    let brun_in_steps = 100;
+    let brun_in_steps = 10000;
 
-    let result = experiment(randomizer, chain_name, seed, nr_steps, brun_in_steps);
+    let dir = format!("results/{}", date);
+    fs::create_dir_all(&dir).expect("Failed to create directory");
 
-    let output_path = format!("results/{}.parquet", date);
-    save_to_parquet(output_path.as_str(), result).expect("Failed to save experiment results");
+    let start = Instant::now();
+
+    // this is bad as we generate a new g0 every time
+    (0..100).into_par_iter().for_each(|i| {
+        let result = experiment(
+            randomizer.clone(),
+            chain_name.clone(),
+            seed,
+            nr_steps,
+            brun_in_steps,
+        );
+        let output_path = format!("{}/{}_{}.parquet", dir, date, i);
+        save_to_parquet(output_path.as_str(), result).expect("Failed to save experiment results");
+    });
+
+    let duration = start.elapsed();
+    println!(
+        "Experiment simulation and writing to Parquet took {} seconds",
+        duration.as_secs_f64()
+    );
 }

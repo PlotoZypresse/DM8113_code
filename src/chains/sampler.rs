@@ -1,6 +1,7 @@
 use rand::RngExt;
 pub use crate::graph::*;
 
+#[derive(Clone)]
 pub struct Sampler {
     max: u64,
     reject_threshold: u64,
