@@ -1,13 +1,9 @@
-use crate::chains::edge_switching::EdgeSwitching;
 use crate::chains::randomizer::Randomizer;
 use crate::{Chains, Node};
-// use polars::polars_utils::arena::Node;
 use polars::prelude::*;
 use rand_pcg::Pcg64Mcg;
-use rand_pcg::rand_core::SeedableRng;
 use rustc_hash::FxHashSet;
 use std::fs::File;
-use std::time::Instant;
 
 pub struct Experiment {
     pub num_nodes: u32,
@@ -16,7 +12,7 @@ pub struct Experiment {
     pub chain: Chains,
     pub seed: u64,
     pub nr_steps: u64,
-    pub step_cn: Vec<u32>,
+    pub step_cn: Vec<u32>, // dont use u32
 }
 
 /// Saves a vector of experiments to a Parquet file.
@@ -75,18 +71,25 @@ pub fn save_to_parquet(file_path: &str, exp: Vec<Experiment>) -> PolarsResult<()
 /// * `rng` - The PRNG used for generating random switches.
 /// * `burnin_steps` - Number of burn-in iterations to perform.
 /// * `unit_step` - Step size used for each randomization call.
-pub fn burn_in(
-    randomizer: &mut EdgeSwitching,
+pub fn burn_in<R: Randomizer>(
+    randomizer: &mut R,
     rng: &mut Pcg64Mcg,
     burnin_steps: u32,
-    unit_step: u32,
-) {
+    chain: &Chains,
+) -> Vec<Vec<Node>> {
     randomizer.update_adjacency_list();
+    let num_edges = randomizer.edges().count();
+    let num_nodes = randomizer.num_nodes() as usize;
+    //println!("num of nodes {:?} --- num of edges {:?} ", num_nodes, num_edges);
+
+    let unit_step = chain.unit_steps(num_edges as u32, num_nodes as u32);
 
     for _ in 0..burnin_steps {
         randomizer.randomize(rng, unit_step);
         randomizer.update_adjacency_list();
     }
+
+    randomizer.adjacency_list().clone()
 }
 
 /// Runs a Markov-chain experiment on an `EdgeSwitching` randomizer.
@@ -109,41 +112,33 @@ pub fn burn_in(
 /// * The supplied `randomizer` is consumed and mutated by this function.
 /// * The post-burn-in adjacency list is cloned into `G0` and passed immutably to each experiment step.
 /// * Progress is printed to stdout every 100 experiment steps.
-pub fn experiment(
-    mut randomizer: EdgeSwitching,
+pub fn experiment<R: Randomizer>(
+    mut randomizer: R,
     chain: Chains,
     seed: u64,
     nr_steps: u64,
+    mut rng: &mut Pcg64Mcg,
     burnin_steps: u32,
+    saving: u32,
 ) -> Vec<Experiment> {
-    //init rng for burnin and experiment
-    let mut rng = Pcg64Mcg::seed_from_u64(seed);
-
     let num_nodes = randomizer.num_nodes();
     let num_edges = randomizer.edges().count() as u32;
 
     //define unit step
-    let unit_step = match chain {
-        Chains::EdgeSwitching => num_edges / 2,
-        Chains::Curveball => num_nodes / 2,
-        Chains::GlobalCurveball => 1,
-    };
+    let unit_step = chain.unit_steps(num_edges, num_nodes);
 
-    // run burnin and get g0
-    burn_in(&mut randomizer, &mut rng, burnin_steps, unit_step);
-    randomizer.update_adjacency_list();
-    let g0_degree = randomizer.adjacency_list().clone();
-    
     //result vec
     let mut experiment_results = Vec::with_capacity(nr_steps as usize);
+
+    let g0 = burn_in(&mut randomizer, &mut rng, burnin_steps, &chain);
 
     //run experiment nr_steps times and populate struct and result list
     for i in 0..nr_steps {
         let exp_step = experiment_step(
             &mut randomizer,
-            &mut rng,
+            rng,
             &chain,
-            &g0_degree,
+            &g0,
             i as u32,
             seed,
             nr_steps,
@@ -151,7 +146,9 @@ pub fn experiment(
             num_edges,
             unit_step,
         );
-        experiment_results.push(exp_step);
+        if i < saving as u64 || i == nr_steps - 1 {
+            experiment_results.push(exp_step);
+        }
     }
 
     experiment_results
@@ -206,8 +203,8 @@ pub fn experiment(
 /// This function has observable side effects because it mutates
 /// `randomizer`. After the call, the graph state in `randomizer` represents
 /// the graph after the current experiment step.
-pub fn experiment_step(
-    randomizer: &mut EdgeSwitching,
+pub fn experiment_step<R: Randomizer>(
+    randomizer: &mut R,
     rng: &mut Pcg64Mcg,
     chain: &Chains,
     g0_degree: &Vec<Vec<Node>>,

@@ -5,7 +5,6 @@ use rand::Rng;
 use randomizer::RandomizerBuilder;
 use rustc_hash::FxHashSet;
 use sampler::Sampler;
-use std::collections::HashSet;
 
 #[derive(Clone)]
 pub struct EdgeSwitching {

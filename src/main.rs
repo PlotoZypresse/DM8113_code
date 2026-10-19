@@ -2,18 +2,40 @@ mod chains;
 mod expirement;
 mod graph;
 
+use crate::chains::curveball::Curveball;
 use crate::chains::edge_switching::EdgeSwitching;
+use crate::chains::randomizer::Randomizer;
 use crate::expirement::*;
 use chrono::Local;
+use clap::Parser;
+use clap::ValueEnum;
 pub use graph::*;
-use rand::{RngExt, rng};
+use rand::RngExt;
+use rand_pcg::Pcg64Mcg;
+use rand_pcg::rand_core::SeedableRng;
 use rayon::prelude::*;
 use std::fs;
-use std::ops::Bound::Included;
 use std::path::Path;
 use std::time::Instant;
 
-#[derive(Clone)]
+#[derive(Parser, Debug)]
+#[command(version, about, long_about = None)]
+struct Args {
+    #[arg(short, long, default_value = "edge-switching")]
+    chain: Chains,
+    #[arg(short, long, default_value = "10000")]
+    burnin: u32,
+    #[arg(short, long, default_value = "1")]
+    nr_exp: usize,
+    #[arg(short, long, default_value = "10000")]
+    exp_steps: u64,
+    #[arg(short, long, default_value = "100")]
+    saving: u32,
+    #[arg(short, long, default_value = "graphs/reg_n01000_deg6.edgelist")]
+    file: String,
+}
+
+#[derive(ValueEnum, Clone, Debug)]
 enum Chains {
     EdgeSwitching,
     Curveball,
@@ -28,10 +50,68 @@ impl Chains {
             Chains::GlobalCurveball => "global_curveball",
         }
     }
+
+    pub fn unit_steps(&self, num_edges: u32, num_nodes: u32) -> u32 {
+        let unit_step = match self {
+            Chains::EdgeSwitching => num_edges / 2,
+            Chains::Curveball => num_nodes / 2,
+            Chains::GlobalCurveball => 1,
+        };
+        unit_step
+    }
 }
 
 fn main() {
-    let file_path = Path::new("graphs/pwl_n10000_ple2.1_mindeg1.edgelist");
+    let args = Args::parse();
+    println!("{:#?}", args);
+    let file_path = Path::new(args.file.as_str());
+
+    let edges_iterator = graph_from_edgelist(file_path);
+    let edges: Vec<Edge> = edges_iterator.collect();
+    let num_nodes = edges.iter().map(|e| e.0.max(e.1)).max().unwrap_or(0) + 1;
+
+    let chain_name = args.chain;
+
+    match chain_name {
+        Chains::EdgeSwitching => run(
+            EdgeSwitching::new(num_nodes, edges),
+            chain_name,
+            args.nr_exp,
+            args.burnin,
+            args.exp_steps,
+            args.saving,
+        ),
+        Chains::Curveball => run(
+            Curveball::new(adjvec_from_edgelist(num_nodes, edges)),
+            chain_name,
+            args.nr_exp,
+            args.burnin,
+            args.exp_steps,
+            args.saving,
+        ),
+        Chains::GlobalCurveball => {
+            let mut cb: Curveball = Curveball::new(adjvec_from_edgelist(num_nodes, edges));
+            cb.enable_global_trades();
+            run(
+                cb,
+                chain_name,
+                args.nr_exp,
+                args.burnin,
+                args.exp_steps,
+                args.saving,
+            );
+        }
+    }
+}
+
+fn run<R: Randomizer + Clone + Sync>(
+    randomizer: R,
+    chain_name: Chains,
+    nr_of_exp: usize,
+    burnin: u32,
+    nr_steps: u64,
+    saving: u32,
+) {
     let mut rng = rand::rng();
 
     let date_now = Local::now();
@@ -39,34 +119,36 @@ fn main() {
 
     println!("Running experiment simulation...");
 
-    let edges_iterator = graph_from_edgelist(file_path);
-    let edges: Vec<Edge> = edges_iterator.collect();
-
-    let num_nodes = edges.iter().map(|e| e.0.max(e.1)).max().unwrap_or(0) + 1;
-
-    let randomizer = EdgeSwitching::new(num_nodes, edges);
-
-    let chain_name = Chains::EdgeSwitching;
     let seed: u64 = rng.random();
-    let nr_steps = 10000;
-    let brun_in_steps = 10000;
 
-    let dir = format!("results/{}", date);
+    // let mut rng = Pcg64Mcg::seed_from_u64(seed);
+    let dir = format!("results/{}_{}_exp-{}", chain_name.as_str(), date, nr_of_exp);
     fs::create_dir_all(&dir).expect("Failed to create directory");
 
     let start = Instant::now();
 
-    // this is bad as we generate a new g0 every time
-    (0..100).into_par_iter().for_each(|i| {
+    //run brun in once
+    //let g0 = burn_in(&mut randomizer, &mut rng, burnin, &chain_name);
+    //let burn_in_steps = 10000;
+
+    (0..nr_of_exp).into_par_iter().for_each(|i| {
+        let run_seed = seed.wrapping_add(i as u64);
+        let mut rng = Pcg64Mcg::seed_from_u64(run_seed);
+        //let g0 = burn_in(&mut randomizer, &mut rng, burnin, &chain_name);
         let result = experiment(
             randomizer.clone(),
             chain_name.clone(),
-            seed,
+            run_seed,
             nr_steps,
-            brun_in_steps,
+            &mut rng,
+            burnin,
+            saving,
         );
         let output_path = format!("{}/{}_{}.parquet", dir, date, i);
         save_to_parquet(output_path.as_str(), result).expect("Failed to save experiment results");
+        if i % 500 == 0 {
+            println!("{} experiments complete!", i);
+        }
     });
 
     let duration = start.elapsed();

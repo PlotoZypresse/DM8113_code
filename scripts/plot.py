@@ -1,44 +1,42 @@
+import numpy as np
 import polars as pl
-import matplotlib.pyplot as plt
 import seaborn as sns
+import matplotlib.pyplot as plt
 
-file_path = "merged_output2.parquet"
-print(f"Loading data from {file_path}...")
-df = pl.read_parquet(file_path)
+folder = "results/2026-10-14_15-31-26"
 
-# Convert only the columns we need to a Pandas DataFrame
-plot_df = df.select([
-    pl.col("retained_step1").alias("Step 1"),
-    pl.col("retained_step2").alias("Step 2"),
-    pl.col("retained_step10000").alias("Step 10,000")
-]).to_pandas()
+steps = [0, 2, 4, 6, 8, 10, 12, 9999]
 
-sns.set_theme(style="whitegrid")
-plt.figure(figsize=(10, 6))
-
-# THE FIX: common_norm=False ensures each step is calculated out of 100% individually
-sns.histplot(
-    data=plot_df,
-    discrete=True,
-    stat="proportion",
-    common_norm=False,
-    multiple="dodge",
-    shrink=0.8,
-    palette=["blue", "orange", "green"],
-    alpha=0.8
+# Read all parquet files once.
+# Inside each file, row number i is step i, so we add a "step" column and keep only the steps we plot.
+df = (
+    pl.scan_parquet(f"{folder}/*.parquet", include_file_paths="file")
+    .with_columns(pl.int_range(pl.len()).over("file").alias("step"))
+    .filter(pl.col("step").is_in(steps))
+    .collect()
 )
 
-plt.title("Proportion of Retained Neighbors Over Time", fontsize=14)
-plt.xlabel("Exact Number of Retained Neighbors", fontsize=12)
-plt.ylabel("Proportion of Nodes", fontsize=12)
+# Fraction of edges remaining = sum of step_cn / (2 * number of edges)
+df = df.with_columns(
+    (pl.col("step_cn").list.sum() / (2 * pl.col("num_edges"))).alias("fraction_remaining")
+)
 
-max_neighbors = df["original_degree"].max()
-if max_neighbors is not None:
-    plt.xticks(range(max_neighbors + 1))
+fig, axes = plt.subplots(4, 2, figsize=(8, 12))
 
-plt.tight_layout()
-output_image = "retained_neighbors_histogram.png"
-plt.savefig(output_image, dpi=300)
-print(f"Histogram saved successfully to '{output_image}'!")
+for ax, step in zip(axes.flatten(), steps):
+    step_df = df.filter(pl.col("step") == step)
+    x = step_df["fraction_remaining"].to_numpy()
+    m = step_df["num_edges"][0]
 
+    bin_width = 20 / m
+    bins = np.arange(x.min() - 0.5 / m, x.max() + bin_width, bin_width)
+
+    sns.histplot(x=x, bins=bins, kde=True, ax=ax)
+    ax.set_title(f"Step {step}")
+    ax.set_xlabel("Fraction of edges remaining")  # (step_cn.sum / (2 · num_edges))
+    # ax.set_ylabel("Number of runs (one graph per run)")
+    ax.grid(True)
+
+fig.tight_layout()
+fig.savefig("scripts/cn_histogramg.png", dpi=300)
 plt.show()
