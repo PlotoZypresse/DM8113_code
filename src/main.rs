@@ -10,6 +10,7 @@ use chrono::Local;
 use clap::Parser;
 use clap::ValueEnum;
 pub use graph::*;
+use indicatif::ParallelProgressIterator;
 use rand::RngExt;
 use rand_pcg::Pcg64Mcg;
 use rand_pcg::rand_core::SeedableRng;
@@ -127,29 +128,27 @@ fn run<R: Randomizer + Clone + Sync>(
 
     let start = Instant::now();
 
-    //run brun in once
-    //let g0 = burn_in(&mut randomizer, &mut rng, burnin, &chain_name);
-    //let burn_in_steps = 10000;
-
-    (0..nr_of_exp).into_par_iter().for_each(|i| {
-        let run_seed = seed.wrapping_add(i as u64);
-        let mut rng = Pcg64Mcg::seed_from_u64(run_seed);
-        //let g0 = burn_in(&mut randomizer, &mut rng, burnin, &chain_name);
-        let result = experiment(
-            randomizer.clone(),
-            chain_name.clone(),
-            run_seed,
-            nr_steps,
-            &mut rng,
-            burnin,
-            saving,
-        );
-        let output_path = format!("{}/{}_{}.parquet", dir, date, i);
-        save_to_parquet(output_path.as_str(), result).expect("Failed to save experiment results");
-        if i % 500 == 0 {
-            println!("{} experiments complete!", i);
-        }
-    });
+    // every experiment runs its own burnin to create a dedicated g0,
+    // before running the desired steps
+    (0..nr_of_exp)
+        .into_par_iter()
+        .progress_count(nr_of_exp as u64)
+        .for_each(|i| {
+            let run_seed = seed.wrapping_add(i as u64);
+            let mut rng = Pcg64Mcg::seed_from_u64(run_seed);
+            let result = experiment(
+                randomizer.clone(),
+                chain_name.clone(),
+                run_seed,
+                nr_steps,
+                &mut rng,
+                burnin,
+                saving,
+            );
+            let output_path = format!("{}/{}_{}.parquet", dir, date, i);
+            save_to_parquet(output_path.as_str(), result)
+                .expect("Failed to save experiment results");
+        });
 
     let duration = start.elapsed();
     println!(
