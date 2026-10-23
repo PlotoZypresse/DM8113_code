@@ -265,7 +265,6 @@ fn common_neighbors_count(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::Edge;
 
     #[test]
     // fn test_experiment_struct_initialization_and_sizes() {
@@ -294,7 +293,7 @@ mod tests {
     //         assert_eq!(deg, 2);
     //     }
     // }
-    #[test]
+
     fn test_common_neighbors_count_identical() {
         let initial: Vec<Vec<Node>> = vec![vec![1, 2], vec![0, 3], vec![0], vec![1]];
         // If the graphs are identical, the common neighbors count

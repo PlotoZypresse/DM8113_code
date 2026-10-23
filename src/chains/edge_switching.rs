@@ -119,14 +119,11 @@ impl Randomizer for EdgeSwitching {
 
 #[cfg(test)]
 mod test {
-    use std::collections::{HashMap, HashSet};
-
-    use crate::graph::*;
-
     use super::*;
     use rand::SeedableRng;
     use rand_pcg::Pcg64Mcg;
     use rustc_hash::FxHashMap;
+    use std::collections::HashSet;
 
     fn assert_consistency(es: &EdgeSwitching) {
         assert_eq!(es.edges.len(), es.edge_set.len());

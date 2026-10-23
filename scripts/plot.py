@@ -3,15 +3,14 @@ import polars as pl
 import seaborn as sns
 import matplotlib.pyplot as plt
 
-folder = "results/2026-10-14_15-31-26"
+folder = "results/global_es_2026-10-23_12-50-35_exp-10"
 
 steps = [0, 2, 4, 6, 8, 10, 12, 9999]
 
 # Read all parquet files once.
 # Inside each file, row number i is step i, so we add a "step" column and keep only the steps we plot.
 df = (
-    pl.scan_parquet(f"{folder}/*.parquet", include_file_paths="file")
-    .with_columns(pl.int_range(pl.len()).over("file").alias("step"))
+    pl.scan_parquet(f"{folder}/*.parquet")
     .filter(pl.col("step").is_in(steps))
     .collect()
 )
@@ -28,15 +27,12 @@ for ax, step in zip(axes.flatten(), steps):
     x = step_df["fraction_remaining"].to_numpy()
     m = step_df["num_edges"][0]
 
-    bin_width = 20 / m
-    bins = np.arange(x.min() - 0.5 / m, x.max() + bin_width, bin_width)
-
-    sns.histplot(x=x, bins=bins, kde=True, ax=ax)
+    sns.histplot(x=x, kde=True, ax=ax)  # bins=bins
     ax.set_title(f"Step {step}")
     ax.set_xlabel("Fraction of edges remaining")  # (step_cn.sum / (2 · num_edges))
     # ax.set_ylabel("Number of runs (one graph per run)")
     ax.grid(True)
 
 fig.tight_layout()
-fig.savefig("scripts/cn_histogramg.png", dpi=300)
+fig.savefig("scripts/g_es_cn_histogramg.png", dpi=300)
 plt.show()

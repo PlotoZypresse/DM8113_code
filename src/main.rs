@@ -4,6 +4,7 @@ mod graph;
 
 use crate::chains::curveball::Curveball;
 use crate::chains::edge_switching::EdgeSwitching;
+use crate::chains::global_es::GlobalEdgeSwitching;
 use crate::chains::randomizer::Randomizer;
 use crate::expirement::*;
 use chrono::Local;
@@ -18,6 +19,7 @@ use rayon::prelude::*;
 use std::fs;
 use std::path::Path;
 use std::time::Instant;
+
 
 #[derive(Parser, Debug)]
 #[command(version, about, long_about = None)]
@@ -39,6 +41,7 @@ struct Args {
 #[derive(ValueEnum, Clone, Debug)]
 enum Chains {
     EdgeSwitching,
+    GlobalEdgeSwitching,
     Curveball,
     GlobalCurveball,
 }
@@ -47,6 +50,7 @@ impl Chains {
     pub fn as_str(&self) -> &'static str {
         match self {
             Chains::EdgeSwitching => "edge_switching",
+            Chains::GlobalEdgeSwitching => "global_es",
             Chains::Curveball => "curveball",
             Chains::GlobalCurveball => "global_curveball",
         }
@@ -55,6 +59,7 @@ impl Chains {
     pub fn unit_steps(&self, num_edges: u32, num_nodes: u32) -> u32 {
         let unit_step = match self {
             Chains::EdgeSwitching => num_edges / 2,
+            Chains::GlobalEdgeSwitching => 1,
             Chains::Curveball => num_nodes / 2,
             Chains::GlobalCurveball => 1,
         };
@@ -76,6 +81,14 @@ fn main() {
     match chain_name {
         Chains::EdgeSwitching => run(
             EdgeSwitching::new(num_nodes, edges),
+            chain_name,
+            args.nr_exp,
+            args.burnin,
+            args.exp_steps,
+            args.saving,
+        ),
+        Chains::GlobalEdgeSwitching => run(
+            GlobalEdgeSwitching::new(num_nodes, edges),
             chain_name,
             args.nr_exp,
             args.burnin,
