@@ -97,7 +97,7 @@ impl Randomizer for GlobalEdgeSwitching {
             let e0 = self.edges[pos as usize];
             let e1 = self.edges[(pos + 1) as usize];
 
-            let free_random_bit = (pos + 1) as usize > pos as usize;
+            let free_random_bit = self.edges[(pos + 1) as usize] > self.edges[pos as usize];
 
             let Edge(u, v) = e0;
             let Edge(x, y) = if free_random_bit { e1 } else { e1.flipped() };
