@@ -63,34 +63,13 @@ impl Randomizer for GlobalEdgeSwitching {
         let l = bin.sample(rng);
 
         //sample 2*l edges from the set of edges
-        //let mut sampled_edges: Vec<usize> = Vec::with_capacity(2 * l as usize);
-        //let mut edge_index = FxHashSet::with_capacity_and_hasher(m, Default::default());
-
+    
+        //create random permutation of the edges 
         self.edges.shuffle(rng);
 
         let mut accepted_switches: u64 = 0;
 
-        // // loop to sample edges for one global step
-        // while sampled_edges.len() < (2 * l) as usize {
-        //     let (i0, i1) = self.sampler.sample(rng);
-        //     let (i0, i1) = (i0 as usize, i1 as usize);
-        //
-        //     if i0 == i1 {
-        //         continue;
-        //     }
-        //
-        //     if edge_index.contains(&i0) || edge_index.contains(&i1) {
-        //         continue;
-        //     }
-        //
-        //     edge_index.insert(i0);
-        //     edge_index.insert(i1);
-        //
-        //     sampled_edges.push(i0);
-        //     sampled_edges.push(i1);
-        // }
-
-        // do the global step
+        // do the global step i.e. draw l edge swaps from the permutated edge array
         for i in 0..l {
             let pos = 2 * i;
 

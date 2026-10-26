@@ -3,7 +3,7 @@ import polars as pl
 import seaborn as sns
 import matplotlib.pyplot as plt
 
-folder = "results/curveball_2026-10-23_20-43-21_exp-10000"
+folder = "results/global_curveball_2026-10-26_13-48-03_exp-250"
 
 steps = [0, 2, 4, 6, 8, 10, 12, 9999]
 
@@ -20,7 +20,7 @@ df = df.with_columns(
     (pl.col("step_cn").list.sum() / (2 * pl.col("num_edges"))).alias("fraction_remaining")
 )
 
-fig, axes = plt.subplots(4, 2, figsize=(8, 12))
+fig, axes = plt.subplots(4, 2, figsize=(8, 12))  # sharex=True
 
 for ax, step in zip(axes.flatten(), steps):
     step_df = df.filter(pl.col("step") == step)
@@ -34,5 +34,5 @@ for ax, step in zip(axes.flatten(), steps):
     ax.grid(True)
 
 fig.tight_layout()
-fig.savefig("scripts/cb_cn_histogramg-10k.png", dpi=300)
+fig.savefig("scripts/g-cb-test_cn_histogramg-250-2.png", dpi=300)
 plt.show()

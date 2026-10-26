@@ -20,7 +20,6 @@ use std::fs;
 use std::path::Path;
 use std::time::Instant;
 
-
 #[derive(Parser, Debug)]
 #[command(version, about, long_about = None)]
 struct Args {
@@ -61,7 +60,7 @@ impl Chains {
             Chains::EdgeSwitching => num_edges / 2,
             Chains::GlobalEdgeSwitching => 1,
             Chains::Curveball => num_nodes / 2,
-            Chains::GlobalCurveball => 1,
+            Chains::GlobalCurveball => num_nodes / 2, // test with cb nr trades
         };
         unit_step
     }
