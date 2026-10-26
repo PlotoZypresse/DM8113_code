@@ -2,6 +2,7 @@ use crate::chains::randomizer::Randomizer;
 pub use crate::chains::*;
 pub use crate::graph::*;
 use rand::Rng;
+use rand::prelude::SliceRandom;
 use rand_distr::{Binomial, Distribution};
 use randomizer::RandomizerBuilder;
 use rustc_hash::FxHashSet;
@@ -62,39 +63,41 @@ impl Randomizer for GlobalEdgeSwitching {
         let l = bin.sample(rng);
 
         //sample 2*l edges from the set of edges
-        let mut sampled_edges: Vec<usize> = Vec::with_capacity(2 * l as usize);
-        let mut edge_index = FxHashSet::with_capacity_and_hasher(m, Default::default());
+        //let mut sampled_edges: Vec<usize> = Vec::with_capacity(2 * l as usize);
+        //let mut edge_index = FxHashSet::with_capacity_and_hasher(m, Default::default());
+
+        self.edges.shuffle(rng);
 
         let mut accepted_switches: u64 = 0;
 
-        // loop to sample edges for one global step
-        while sampled_edges.len() < (2 * l) as usize {
-            let (i0, i1) = self.sampler.sample(rng);
-            let (i0, i1) = (i0 as usize, i1 as usize);
-
-            if i0 == i1 {
-                continue;
-            }
-
-            if edge_index.contains(&i0) || edge_index.contains(&i1) {
-                continue;
-            }
-
-            edge_index.insert(i0);
-            edge_index.insert(i1);
-
-            sampled_edges.push(i0);
-            sampled_edges.push(i1);
-        }
+        // // loop to sample edges for one global step
+        // while sampled_edges.len() < (2 * l) as usize {
+        //     let (i0, i1) = self.sampler.sample(rng);
+        //     let (i0, i1) = (i0 as usize, i1 as usize);
+        //
+        //     if i0 == i1 {
+        //         continue;
+        //     }
+        //
+        //     if edge_index.contains(&i0) || edge_index.contains(&i1) {
+        //         continue;
+        //     }
+        //
+        //     edge_index.insert(i0);
+        //     edge_index.insert(i1);
+        //
+        //     sampled_edges.push(i0);
+        //     sampled_edges.push(i1);
+        // }
 
         // do the global step
         for i in 0..l {
             let pos = 2 * i;
 
-            let e0 = self.edges[sampled_edges[pos as usize]];
-            let e1 = self.edges[sampled_edges[(pos + 1) as usize]];
+            let e0 = self.edges[pos as usize];
+            let e1 = self.edges[(pos + 1) as usize];
 
-            let free_random_bit = sampled_edges[(pos + 1) as usize] > sampled_edges[pos as usize];
+            let free_random_bit = (pos + 1) as usize > pos as usize;
 
             let Edge(u, v) = e0;
             let Edge(x, y) = if free_random_bit { e1 } else { e1.flipped() };
@@ -118,8 +121,8 @@ impl Randomizer for GlobalEdgeSwitching {
             self.edge_set.insert(e2);
             self.edge_set.insert(e3);
 
-            self.edges[sampled_edges[pos as usize]] = e2;
-            self.edges[sampled_edges[(pos + 1) as usize]] = e3;
+            self.edges[pos as usize] = e2;
+            self.edges[(pos + 1) as usize] = e3;
 
             accepted_switches += 1;
         }
