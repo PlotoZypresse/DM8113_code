@@ -3,7 +3,7 @@ import polars as pl
 import seaborn as sns
 import matplotlib.pyplot as plt
 
-folder = "results/global_curveball_2026-10-26_13-48-03_exp-250"
+folder = "results/1k_test_runs/global_curveball_2026-10-28_09-40-40_exp-1000"
 
 steps = [0, 2, 4, 6, 8, 10, 12, 9999]
 
@@ -34,5 +34,5 @@ for ax, step in zip(axes.flatten(), steps):
     ax.grid(True)
 
 fig.tight_layout()
-fig.savefig("scripts/g-cb-test_cn_histogramg-250-2.png", dpi=300)
+fig.savefig(f"scripts/ztest_files_plot/hist_{folder.split('/')[-1]}.png", dpi=300)
 plt.show()
