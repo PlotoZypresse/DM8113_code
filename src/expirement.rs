@@ -8,6 +8,7 @@ use std::fs::File;
 pub struct Experiment {
     pub num_nodes: u32,
     pub num_edges: u32,
+    pub exp: u32,       // what experiment this entry belongs to
     pub step: u32,
     pub chain: Chains,
     pub seed: u64,
@@ -45,6 +46,7 @@ pub fn save_to_parquet(file_path: &str, exp: Vec<Experiment>) -> PolarsResult<()
         // iterates over the exp vec and maps each node entry to an entry in a vec
         "num_nodes" => exp.iter().map(|e| e.num_nodes).collect::<Vec<u32>>(),
         "num_edges" => exp.iter().map(|e| e.num_edges).collect::<Vec<u32>>(),
+        "exp" => exp.iter().map(|e| e.exp).collect::<Vec<u32>>(),
         "step" => exp.iter().map(|e| e.step).collect::<Vec<u32>>(),
         "chain" => exp.iter().map(|e| e.chain.as_str()).collect::<Vec<&str>>(),
         "seed" => exp.iter().map(|e| e.seed).collect::<Vec<u64>>(),
@@ -120,6 +122,7 @@ pub fn experiment<R: Randomizer>(
     mut rng: &mut Pcg64Mcg,
     burnin_steps: u32,
     saving: u32,
+    exp: u32,
 ) -> Vec<Experiment> {
     let num_nodes = randomizer.num_nodes();
     let num_edges = randomizer.edges().count() as u32;
@@ -145,6 +148,7 @@ pub fn experiment<R: Randomizer>(
             num_nodes,
             num_edges,
             unit_step,
+            exp
         );
         if i < saving as u64 || i == nr_steps - 1 {
             experiment_results.push(exp_step);
@@ -214,6 +218,7 @@ pub fn experiment_step<R: Randomizer>(
     num_nodes: Node,
     num_edges: u32,
     unit_step: u32,
+    exp: u32,
 ) -> Experiment {
     // 1. Mutate the graph
     randomizer.randomize(rng, unit_step);
@@ -226,6 +231,7 @@ pub fn experiment_step<R: Randomizer>(
     Experiment {
         num_nodes,
         num_edges,
+        exp,
         step,
         chain: chain.clone(),
         seed,

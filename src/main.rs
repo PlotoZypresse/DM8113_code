@@ -35,6 +35,8 @@ struct Args {
     saving: u32,
     #[arg(short, long, default_value = "graphs/reg_n01000_deg6.edgelist")]
     file: String,
+    #[arg(short, long, default_value = "500")]
+    batch_size: u32, // how many experiments per file
 }
 
 #[derive(ValueEnum, Clone, Debug)]
@@ -85,6 +87,7 @@ fn main() {
             args.burnin,
             args.exp_steps,
             args.saving,
+            args.batch_size,
         ),
         Chains::GlobalEdgeSwitching => run(
             GlobalEdgeSwitching::new(num_nodes, edges),
@@ -93,6 +96,7 @@ fn main() {
             args.burnin,
             args.exp_steps,
             args.saving,
+            args.batch_size,
         ),
         Chains::Curveball => run(
             Curveball::new(adjvec_from_edgelist(num_nodes, edges)),
@@ -101,6 +105,7 @@ fn main() {
             args.burnin,
             args.exp_steps,
             args.saving,
+            args.batch_size,
         ),
         Chains::GlobalCurveball => {
             let mut cb: Curveball = Curveball::new(adjvec_from_edgelist(num_nodes, edges));
@@ -112,6 +117,7 @@ fn main() {
                 args.burnin,
                 args.exp_steps,
                 args.saving,
+                args.batch_size,
             );
         }
     }
@@ -124,6 +130,7 @@ fn run<R: Randomizer + Clone + Sync>(
     burnin: u32,
     nr_steps: u64,
     saving: u32,
+    batch_size: u32,
 ) {
     let mut rng = rand::rng();
 
@@ -142,25 +149,33 @@ fn run<R: Randomizer + Clone + Sync>(
 
     // every experiment runs its own burnin to create a dedicated g0,
     // before running the desired steps
-    (0..nr_of_exp)
-        .into_par_iter()
-        .progress_count(nr_of_exp as u64)
-        .for_each(|i| {
-            let run_seed = seed.wrapping_add(i as u64);
-            let mut rng = Pcg64Mcg::seed_from_u64(run_seed);
-            let result = experiment(
-                randomizer.clone(),
-                chain_name.clone(),
-                run_seed,
-                nr_steps,
-                &mut rng,
-                burnin,
-                saving,
-            );
-            let output_path = format!("{}/{}_{}.parquet", dir, date, i);
-            save_to_parquet(output_path.as_str(), result)
-                .expect("Failed to save experiment results");
-        });
+
+    //let batch_size = batch_size;
+    for i in (0..nr_of_exp).step_by(batch_size as usize) {
+        let end = i + batch_size as usize;
+
+        let batch = (i..end)
+            .into_par_iter()
+            .progress_count((end - i) as u64)
+            .flat_map_iter(|i| {
+                let run_seed = seed.wrapping_add(i as u64);
+                let mut rng = Pcg64Mcg::seed_from_u64(run_seed);
+                experiment(
+                    randomizer.clone(),
+                    chain_name.clone(),
+                    run_seed,
+                    nr_steps,
+                    &mut rng,
+                    burnin,
+                    saving,
+                    i as u32,
+                )
+            })
+            .collect();
+
+        let output_path = format!("{}/{}_{}.parquet", dir, date, i);
+        save_to_parquet(output_path.as_str(), batch).expect("Failed to save experiment results");
+    }
 
     let duration = start.elapsed();
     println!(
