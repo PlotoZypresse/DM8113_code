@@ -72,6 +72,7 @@ fn main() {
     let args = Args::parse();
     println!("{:#?}", args);
     let file_path = Path::new(args.file.as_str());
+    let file_name = file_path.clone().to_str().unwrap().to_string();
 
     let edges_iterator = graph_from_edgelist(file_path);
     let edges: Vec<Edge> = edges_iterator.collect();
@@ -88,6 +89,7 @@ fn main() {
             args.exp_steps,
             args.saving,
             args.batch_size,
+            file_name,
         ),
         Chains::GlobalEdgeSwitching => run(
             GlobalEdgeSwitching::new(num_nodes, edges),
@@ -97,6 +99,7 @@ fn main() {
             args.exp_steps,
             args.saving,
             args.batch_size,
+            file_name,
         ),
         Chains::Curveball => run(
             Curveball::new(adjvec_from_edgelist(num_nodes, edges)),
@@ -106,6 +109,7 @@ fn main() {
             args.exp_steps,
             args.saving,
             args.batch_size,
+            file_name,
         ),
         Chains::GlobalCurveball => {
             let mut cb: Curveball = Curveball::new(adjvec_from_edgelist(num_nodes, edges));
@@ -118,6 +122,7 @@ fn main() {
                 args.exp_steps,
                 args.saving,
                 args.batch_size,
+                file_name,
             );
         }
     }
@@ -131,6 +136,7 @@ fn run<R: Randomizer + Clone + Sync>(
     nr_steps: u64,
     saving: u32,
     batch_size: u32,
+    file_name: String,
 ) {
     let mut rng = rand::rng();
 
@@ -169,6 +175,7 @@ fn run<R: Randomizer + Clone + Sync>(
                     burnin,
                     saving,
                     i as u32,
+                    file_name.clone(),
                 )
             })
             .collect();

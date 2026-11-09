@@ -8,12 +8,13 @@ use std::fs::File;
 pub struct Experiment {
     pub num_nodes: u32,
     pub num_edges: u32,
-    pub exp: u32,       // what experiment this entry belongs to
+    pub exp: u32, // what experiment this entry belongs to
     pub step: u32,
     pub chain: Chains,
     pub seed: u64,
     pub nr_steps: u64,
-    pub step_cn: Vec<u32>, // dont use u32
+    pub step_cn: Vec<u32>,
+    pub file_name: String,
 }
 
 /// Saves a vector of experiments to a Parquet file.
@@ -53,6 +54,7 @@ pub fn save_to_parquet(file_path: &str, exp: Vec<Experiment>) -> PolarsResult<()
         "nr_steps" => exp.iter().map(|e| e.nr_steps).collect::<Vec<u64>>(),
         // Wrap the Vec<Series> in a parent Series to create the List column natively
         "step_cn" => Series::new(PlSmallStr::from("step_cn"), &inner_step_cn_list),
+        "file_name" => exp.iter().map(|e| e.file_name.as_str()).collect::<Vec<&str>>(),
     )?;
 
     let mut file = File::create(file_path).expect("Failed to create Parquet file.");
@@ -123,6 +125,7 @@ pub fn experiment<R: Randomizer>(
     burnin_steps: u32,
     saving: u32,
     exp: u32,
+    file_name: String,
 ) -> Vec<Experiment> {
     let num_nodes = randomizer.num_nodes();
     let num_edges = randomizer.edges().count() as u32;
@@ -148,7 +151,8 @@ pub fn experiment<R: Randomizer>(
             num_nodes,
             num_edges,
             unit_step,
-            exp
+            exp,
+            file_name.clone(),
         );
         if i < saving as u64 || i == nr_steps - 1 {
             experiment_results.push(exp_step);
@@ -219,6 +223,7 @@ pub fn experiment_step<R: Randomizer>(
     num_edges: u32,
     unit_step: u32,
     exp: u32,
+    file_name: String,
 ) -> Experiment {
     // 1. Mutate the graph
     randomizer.randomize(rng, unit_step);
@@ -237,6 +242,7 @@ pub fn experiment_step<R: Randomizer>(
         seed,
         nr_steps,
         step_cn,
+        file_name,
     }
 }
 
