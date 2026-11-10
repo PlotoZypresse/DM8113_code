@@ -72,7 +72,7 @@ sns.lineplot(x=steps[:-1], y=p_tt, label="t-test", ax=ax)
 ax.set_ylim(1e-300, 1)  # p-values !< 1
 ax.set_yticks([1e-300, 1e-200, 1e-100, 1])
 ax.legend(loc="lower right")
-ax.set_xlim(0, 300)
+ax.set_xlim(0, 200)
 
 ax.set_xlabel("Mixing step $t$")
 plt.legend(loc="lower center", bbox_to_anchor=(0.5, 1.02), ncol=3)
