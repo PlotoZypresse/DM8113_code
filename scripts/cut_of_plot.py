@@ -9,9 +9,9 @@ from scipy.stats import ks_2samp, kstest, chi2_contingency, chisquare, mannwhitn
 from itertools import accumulate
 from sys import exit
 
-nr_of_experiments = 100000
+nr_of_experiments = 1000000
 
-folder = "results/curveball_2026-11-05_12-18-47_exp-100000"
+folder = "results/1M_exp/curveball_2026-11-10_10-03-50_exp-1000000"
 
 rng = np.random.default_rng(69)
 exp_range = np.arange(nr_of_experiments)
@@ -20,9 +20,9 @@ steps = list(range(200)) + [9999]
 
 n_files = 200  # how many files to scan
 
-good_looking_bounds = [0, 1000, 2000, 5000, 7000, 10000, 20000, 25000,
-                       30000]  # ,50000 , 75000, 100000, 150000, 250000, 300000]
+# good_looking_bounds = [0, 1000, 2000, 5000, 7000, 10000, 20000, 25000, 30000]  # ,50000 , 75000, 100000, 150000, 250000, 300000]
 # good_looking_bounds = [0, 100, 500, 1000, 2000, 3000, 5000, 7500, 10000, 20000, 50000, 100000, 300000, 500000]
+good_looking_bounds = [0, 1000, 5000, 10000, 15000, 20000, 25000, 30000, 50000, 75000, 100000, 150000, 200000, 300000]
 
 print(sum(good_looking_bounds))
 if sum(good_looking_bounds) > nr_of_experiments:
@@ -44,7 +44,6 @@ df = (
     .select("exp", "step", "fraction_remaining")
     .collect(engine="streaming")
 )
-
 for exp in good_looking_bounds[1:]:
     for rep in range(10):
         sample = rng.choice(exp_range, size=exp, replace=False)
@@ -99,6 +98,6 @@ ax = sns.lineplot(x=nr_exp, y=cut_off_step, label="t-test", errorbar="sd")
 ax.set_xlabel("Nr of independent experminets")
 ax.set_ylabel("First Exp with p>0.05")
 ax.set_xticks(good_looking_bounds)
-# ax.set_xscale("log")
-plt.savefig(f"scripts/cut_off_points_plots/cutoff_point{folder.split('/')[-1]}_only_t")
+ax.set_xscale("log")
+plt.savefig(f"scripts/cut_off_points_plots/cutoff_point{folder.split('/')[-1]}_only_t_1m_exp_2")
 # plt.show()
