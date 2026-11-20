@@ -44,6 +44,7 @@ df = (
     .select("exp", "step", "fraction_remaining")
     .collect(engine="streaming")
 )
+
 for exp in good_looking_bounds[1:]:
     for rep in range(10):
         sample = rng.choice(exp_range, size=exp, replace=False)
