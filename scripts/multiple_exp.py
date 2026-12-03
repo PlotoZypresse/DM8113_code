@@ -16,7 +16,7 @@ folder = Path("results/100_exp/")
 rng = np.random.default_rng(69)
 exp_range = np.arange(nr_of_experiments)
 
-steps = list(range(200)) + [9999]
+steps = list(range(100)) + [9999]
 
 cut_off_points = {"z-test": [], "t-test": [], "Mann-Whitney": [], "KS": []}
 
@@ -63,7 +63,7 @@ for sub in folder.iterdir():
         stat_ks, pval_ks = ks_2samp(x, y)
         p_ks.append(pval_ks)
 
-    cut_off = 0.01
+    cut_off = 0.05
     tests = {"z-test": p_values, "t-test": p_tt, "Mann-Whitney": p_mw, "KS": p_ks}
     for name, pvals in tests.items():
         for i, p in enumerate(pvals):
@@ -76,11 +76,16 @@ for sub in folder.iterdir():
 #     ax = sns.lineplot(x=nr_exp, y=cut_off_step, label=name, errorbar="sd")
 
 nr_exp, cut_off_step = zip(*cut_off_points["t-test"])
-ax = sns.lineplot(x=nr_exp, y=cut_off_step, label="t-test")  # , errorbar="sd"
+# ax = sns.lineplot(x=, y=cut_off_step, label="t-test")  # , errorbar="sd"
+
+x_plot = [nr_of_experiments] * len(cut_off_step)
+
+ax = sns.violinplot(x=x_plot, y=cut_off_step, inner=None, color="lightgrey", cut=0)
+sns.stripplot(x=x_plot, y=cut_off_step)
 
 ax.set_xlabel("Nr of independent experminets")
 ax.set_ylabel("First Exp with p>0.05")
 # ax.set_xticks(good_looking_bounds)
 # ax.set_xscale("log")
-plt.savefig(f"scripts/cut_off_points_plots/cutoff_point{folder.name}_only_t")
+plt.savefig(f"scripts/cut_off_points_plots/cutoff_point_100_exp_{folder.name}_only_t_2")
 # plt.show()

@@ -7,7 +7,7 @@ fi
 
 cd DM8113_code
 
-FILES="graphs/100_pwl_graphs_n01000_ple_21/*.edgelist"
+FILES="graphs/1000_pwl_graphs_n1k_ple_21/*.edgelist"
 
 for file in $FILES
 do

@@ -89,7 +89,7 @@ def store_graph(key, graph, i):
 
 
 i = 0
-while i < 100:
+while i < 1000:
     store_graph(*powerlaw_graph(n=1000, ple=2.1, mindeg=1), f"_{i}")
     i += 1
 # store_graph(*regular_graph(n=100, r=2))

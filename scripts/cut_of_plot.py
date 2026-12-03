@@ -22,12 +22,12 @@ n_files = 200  # how many files to scan
 
 # good_looking_bounds = [0, 1000, 2000, 5000, 7000, 10000, 20000, 25000, 30000]  # ,50000 , 75000, 100000, 150000, 250000, 300000]
 # good_looking_bounds = [0, 100, 500, 1000, 2000, 3000, 5000, 7500, 10000, 20000, 50000, 100000, 300000, 500000]
-good_looking_bounds = [0, 1000, 5000, 10000, 15000, 20000, 25000, 30000, 50000, 75000, 100000, 150000, 200000, 300000]
+good_looking_bounds = [0, 1000, 5000, 10000, 15000, 20000, 25000, 30000, 50000, 75000, 100000, 150000, 200000, 300000, 400000, 500000, 600000, 700000, 800000, 900000, 1000000]
 
 print(sum(good_looking_bounds))
-if sum(good_looking_bounds) > nr_of_experiments:
-    print(sum(good_looking_bounds))
-    exit("Couldnt fit the desired bounds into the nr of experiments")
+# if sum(good_looking_bounds) > nr_of_experiments:
+#     print(sum(good_looking_bounds))
+#     exit("Couldnt fit the desired bounds into the nr of experiments")
 
 exp_bound = [0, *accumulate(good_looking_bounds[1:])]
 
@@ -78,7 +78,7 @@ for exp in good_looking_bounds[1:]:
             stat_ks, pval_ks = ks_2samp(x, y)
             p_ks.append(pval_ks)
 
-        cut_off = 0.01
+        cut_off = 0.05 #also checked 0.01 and 0.10 no signigficant chang in cutoff
         tests = {"z-test": p_values, "t-test": p_tt, "Mann-Whitney": p_mw, "KS": p_ks}
         for name, pvals in tests.items():
             for i, p in enumerate(pvals):
@@ -93,11 +93,12 @@ print(cut_off_points)
 #     ax = sns.lineplot(x=nr_exp, y=cut_off_step, label=name, errorbar="sd")
 
 nr_exp, cut_off_step, rep = zip(*cut_off_points["t-test"])
-ax = sns.lineplot(x=nr_exp, y=cut_off_step, label="t-test", errorbar="sd")
+# ax = sns.lineplot(x=nr_exp, y=cut_off_step, label="t-test", errorbar="sd") 
+ax = sns.lineplot(x=nr_exp, y=cut_off_step, label="t-test", estimator="median")
 
 ax.set_xlabel("Nr of independent experminets")
 ax.set_ylabel("First Exp with p>0.05")
 ax.set_xticks(good_looking_bounds)
 ax.set_xscale("log")
-plt.savefig(f"scripts/cut_off_points_plots/cutoff_point{folder.split('/')[-1]}_only_t_1m_exp_2")
+plt.savefig(f"scripts/cut_off_points_plots/cutoff_point{folder.split('/')[-1]}_only_t_1M_log_median")
 # plt.show()
