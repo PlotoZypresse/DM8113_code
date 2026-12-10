@@ -148,7 +148,7 @@ fn run<R: Randomizer + Clone + Sync>(
     let seed: u64 = rng.random();
 
     // let mut rng = Pcg64Mcg::seed_from_u64(seed);
-    let dir = format!("results/1000_exp/{}_{}_exp-{}", chain_name.as_str(), date, nr_of_exp);
+    let dir = format!("results/n_scaling_exp/{}_{}_exp-{}", chain_name.as_str(), date, nr_of_exp);
     fs::create_dir_all(&dir).expect("Failed to create directory");
 
     let start = Instant::now();

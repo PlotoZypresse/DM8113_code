@@ -11,7 +11,7 @@ from sys import exit
 
 nr_of_experiments = 10000
 
-folder = Path("results/100_exp/")
+folder = Path("results/500_exp_final/")
 
 rng = np.random.default_rng(69)
 exp_range = np.arange(nr_of_experiments)
@@ -21,6 +21,8 @@ steps = list(range(100)) + [9999]
 cut_off_points = {"z-test": [], "t-test": [], "Mann-Whitney": [], "KS": []}
 
 for sub in folder.iterdir():
+    if not sub.is_dir():
+        continue
     files = sorted(sub.glob("*.parquet"))
 
     df = (
@@ -65,6 +67,7 @@ for sub in folder.iterdir():
 
     cut_off = 0.05
     tests = {"z-test": p_values, "t-test": p_tt, "Mann-Whitney": p_mw, "KS": p_ks}
+    
     for name, pvals in tests.items():
         for i, p in enumerate(pvals):
             if p > cut_off:
@@ -87,5 +90,5 @@ ax.set_xlabel("Nr of independent experminets")
 ax.set_ylabel("First Exp with p>0.05")
 # ax.set_xticks(good_looking_bounds)
 # ax.set_xscale("log")
-plt.savefig(f"scripts/cut_off_points_plots/cutoff_point_100_exp_{folder.name}_only_t_2")
+plt.savefig(f"scripts/cut_off_points_plots/cutoff_point_500_exp_{folder.name}_only_t")
 # plt.show()
