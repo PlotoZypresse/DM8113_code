@@ -62,7 +62,7 @@ impl Chains {
             Chains::EdgeSwitching => num_edges / 2,
             Chains::GlobalEdgeSwitching => 1,
             Chains::Curveball => num_nodes / 2,
-            Chains::GlobalCurveball => num_nodes / 2, // test with cb nr trades
+            Chains::GlobalCurveball => num_nodes / 2,
         };
         unit_step
     }

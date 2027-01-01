@@ -27,7 +27,6 @@ pub fn save_to_parquet(file_path: &str, exp: Vec<Experiment>) -> PolarsResult<()
         .collect();
 
     let mut df = df!(
-        // iterates over the exp vec and maps each node entry to an entry in a vec
         "num_nodes" => exp.iter().map(|e| e.num_nodes).collect::<Vec<u32>>(),
         "num_edges" => exp.iter().map(|e| e.num_edges).collect::<Vec<u32>>(),
         "exp" => exp.iter().map(|e| e.exp).collect::<Vec<u32>>(),
@@ -35,7 +34,6 @@ pub fn save_to_parquet(file_path: &str, exp: Vec<Experiment>) -> PolarsResult<()
         "chain" => exp.iter().map(|e| e.chain.as_str()).collect::<Vec<&str>>(),
         "seed" => exp.iter().map(|e| e.seed).collect::<Vec<u64>>(),
         "nr_steps" => exp.iter().map(|e| e.nr_steps).collect::<Vec<u64>>(),
-        // Wrap the Vec<Series> in a parent Series to create the List column natively
         "step_cn" => Series::new(PlSmallStr::from("step_cn"), &inner_step_cn_list),
         "file_name" => exp.iter().map(|e| e.file_name.as_str()).collect::<Vec<&str>>(),
     )?;
@@ -56,7 +54,6 @@ pub fn burn_in<R: Randomizer>(
     randomizer.update_adjacency_list();
     let num_edges = randomizer.edges().count();
     let num_nodes = randomizer.num_nodes() as usize;
-    //println!("num of nodes {:?} --- num of edges {:?} ", num_nodes, num_edges);
 
     let unit_step = chain.unit_steps(num_edges as u32, num_nodes as u32);
 
