@@ -147,7 +147,6 @@ fn run<R: Randomizer + Clone + Sync>(
 
     let seed: u64 = rng.random();
 
-    // let mut rng = Pcg64Mcg::seed_from_u64(seed);
     let dir = format!("results/n_scaling_exp_2/{}_{}_exp-{}", chain_name.as_str(), date, nr_of_exp);
     fs::create_dir_all(&dir).expect("Failed to create directory");
 
@@ -155,8 +154,6 @@ fn run<R: Randomizer + Clone + Sync>(
 
     // every experiment runs its own burnin to create a dedicated g0,
     // before running the desired steps
-
-    //let batch_size = batch_size;
     for i in (0..nr_of_exp).step_by(batch_size as usize) {
         let end = i + batch_size as usize;
 

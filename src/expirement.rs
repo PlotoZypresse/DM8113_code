@@ -17,24 +17,7 @@ pub struct Experiment {
     pub file_name: String,
 }
 
-/// Saves a vector of experiments to a Parquet file.
-///
-/// The input experiments are written as one row each. Scalar fields
-/// (`num_nodes`, `num_edges`, `step`, `chain`, `seed`, and `nr_steps`) are
-/// written as ordinary columns, while each experiment's `step_cn` vector is
-/// written as a native Polars list column.
-///
-/// # Arguments
-/// * `file_path` - Path of the Parquet file to create and write to. The file
-///   is created if it does not already exist and overwritten if it does.
-/// * `exp` - Experiments to persist.
-///
-/// # Panics
-/// Panics if the target file cannot be created.
-///
-/// # Errors
-/// Returns a [`PolarsError`] if the DataFrame cannot be constructed or if
-/// writing the Parquet file fails.
+/// Saves experiments to a Parquet file.
 pub fn save_to_parquet(file_path: &str, exp: Vec<Experiment>) -> PolarsResult<()> {
     //loops over every entry in the exp vec it then, for every exp entry,
     // converts the step_cn vec into a series and collects it into a vec of series
@@ -63,18 +46,7 @@ pub fn save_to_parquet(file_path: &str, exp: Vec<Experiment>) -> PolarsResult<()
     Ok(())
 }
 
-/// Burn-in phase for the edge-switching randomization process.
-///
-/// Updates the adjacency list, then repeatedly applies randomization steps
-/// and updates the adjacency list to discard the initial configuration and
-/// allow the randomizer to approach its stationary distribution.
-///
-/// # Arguments
-///
-/// * `randomizer` - The `EdgeSwitching` randomizer to warm up.
-/// * `rng` - The PRNG used for generating random switches.
-/// * `burnin_steps` - Number of burn-in iterations to perform.
-/// * `unit_step` - Step size used for each randomization call.
+/// Burn-in phase for the randomization process.
 pub fn burn_in<R: Randomizer>(
     randomizer: &mut R,
     rng: &mut Pcg64Mcg,
@@ -96,26 +68,7 @@ pub fn burn_in<R: Randomizer>(
     randomizer.adjacency_list().clone()
 }
 
-/// Runs a Markov-chain experiment on an `EdgeSwitching` randomizer.
-///
-/// Initializes a deterministic `Pcg64Mcg` random number generator from the supplied `seed`,
-/// computes a chain-specific `unit_step`, performs a burn-in phase, captures the post-burn-in
-/// initial graph state `G0`, and then executes `experiment_step` `nr_steps` times.
-///
-/// # Arguments
-/// * `randomizer` - The `EdgeSwitching` randomizer to consume and mutate during burn-in and sampling.
-/// * `chain` - The Markov chain type to use: `EdgeSwitching`, `Curveball`, or `GlobalCurveball`.
-/// * `seed` - Seed for the random number generator.
-/// * `nr_steps` - Number of post-burn-in experiment steps to run.
-/// * `burnin_steps` - Number of burn-in steps executed before the first recorded experiment step.
-///
-/// # Returns
-/// A `Vec<Experiment>` containing one `Experiment` per post-burn-in step, in execution order.
-///
-/// # Notes
-/// * The supplied `randomizer` is consumed and mutated by this function.
-/// * The post-burn-in adjacency list is cloned into `G0` and passed immutably to each experiment step.
-/// * Progress is printed to stdout every 100 experiment steps.
+/// Runs a Markov-chain experiment.
 pub fn experiment<R: Randomizer>(
     mut randomizer: R,
     chain: Chains,
@@ -162,55 +115,7 @@ pub fn experiment<R: Randomizer>(
     experiment_results
 }
 
-/// Performs one experiment step for an edge-switching Markov chain.
-///
-/// This function mutates the supplied [`EdgeSwitcher`] in place by applying
-/// `unit_step` random edge-switching operations, updates its adjacency list,
-/// computes common-neighbor statistics for the mutated graph relative to the
-/// original `G0` reference graph, and returns an [`Experiment`] record.
-///
-/// The returned [`Experiment`] contains the metadata and computed statistics
-/// required for downstream analysis, for example writing results to Parquet.
-///
-/// # Arguments
-///
-/// * `randomizer` - A mutable reference to the edge-switching graph state.
-///   This value is modified during the call by randomizing the graph and
-///   refreshing its adjacency list.
-///
-/// * `rng` - A mutable reference to the random number generator used for the
-///   edge-switching randomization.
-///
-/// * `chain` - A reference to the chain metadata associated with this
-///   experiment. The value is cloned into the returned [`Experiment`].
-///
-/// * `g0_degree` - A reference to the initial `G0` graph representation used
-///   as the reference for common-neighbor calculations. This value is not
-///   modified and is not cloned by this function.
-///
-/// * `step` - The current step index in the experiment or Markov chain.
-///
-/// * `seed` - The random seed associated with this experiment.
-///
-/// * `nr_steps` - The total number of steps represented by the experiment.
-///
-/// * `num_nodes` - The number of nodes in the graph.
-///
-/// * `num_edges` - The number of edges in the graph.
-///
-/// * `unit_step` - The number of random edge-switching operations to apply
-///   during this experiment step.
-///
-/// # Returns
-///
-/// Returns an [`Experiment`] containing the experiment metadata and the
-/// computed `step_cn` common-neighbor statistics.
-///
-/// # Side Effects
-///
-/// This function has observable side effects because it mutates
-/// `randomizer`. After the call, the graph state in `randomizer` represents
-/// the graph after the current experiment step.
+/// Performs one experiment step
 pub fn experiment_step<R: Randomizer>(
     randomizer: &mut R,
     rng: &mut Pcg64Mcg,
@@ -225,14 +130,11 @@ pub fn experiment_step<R: Randomizer>(
     exp: u32,
     file_name: String,
 ) -> Experiment {
-    // 1. Mutate the graph
     randomizer.randomize(rng, unit_step);
     randomizer.update_adjacency_list();
 
-    // 2. Calculate Common Neighbors comparing against G0 reference
     let step_cn = common_neighbors_count(g0_degree, randomizer.adjacency_list());
 
-    // 3. Return only the data struct meant for Parquet
     Experiment {
         num_nodes,
         num_edges,

@@ -61,8 +61,6 @@ impl Randomizer for GlobalEdgeSwitching {
         //draw l from binomial distribution
         let bin = Binomial::new((m / 2) as u64, 0.99).unwrap();
         let l = bin.sample(rng);
-
-        //sample 2*l edges from the set of edges
     
         //create random permutation of the edges 
         self.edges.shuffle(rng);
