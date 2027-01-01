@@ -1,10 +1,15 @@
-# Usage
+# Code for DM8113 project
+This is the code for the DM8113 project. 
+The MCMC algorithms are based on the code from https://zenodo.org/records/19508271$0 
 
+## Usage
 example command
 
 ```bash
-cargo run --release -- --chain global-curveball --nr-exp 1 --file graphs/pwl_n10000_ple2.1_mindeg1.edgelist --exp-steps 10000 --burnin 10000
+cargo run --chain edge-switching --nr-exp 50000 --file "$file" --exp-steps 10000 --batch-size 10000 --saving 200 --burnin 5000
+
 ```
+Possible to be a bit outdated use --help to see all options.
 
 ```bash
 Options:
